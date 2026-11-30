@@ -31,3 +31,6 @@ replay_pid*
 node_modules/
 build/
 .idea/
+.DS_Store
+.gradle/
+*.iml
