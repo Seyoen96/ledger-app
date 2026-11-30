@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: ledger-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${DB_NAME:ledger}
+    username: ${DB_USER:ledger}
+    password: ${DB_PASSWORD:ledger}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    validate-migration-naming: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
