@@ -1,0 +1,35 @@
+package com.ledger.ledger_backend.common
+
+import com.ledger.ledger_backend.account.AccountNotFoundException
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.web.bind.MethodArgumentNotValidException
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.RestControllerAdvice
+
+@RestControllerAdvice
+class GlobalExceptionHandler {
+
+    @ExceptionHandler(AccountNotFoundException::class)
+    fun handleNotFound(e: AccountNotFoundException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.message ?: "Resource not found").apply {
+            title = "Resource not found"
+        }
+
+    @ExceptionHandler(MethodArgumentNotValidException::class)
+    fun handleValidation(e: MethodArgumentNotValidException): ProblemDetail {
+        val errors = e.bindingResult.fieldErrors
+            .associate { it.field to (it.defaultMessage ?: "invalid value") }
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed").apply {
+            title = "Invalid request"
+            setProperty("errors", errors)
+        }
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadable(e: HttpMessageNotReadableException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Malformed or incomplete request body").apply {
+            title = "Invalid request"
+        }
+}
