@@ -2,6 +2,7 @@ package com.ledger.ledger_backend.account
 
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import com.ledger.ledger_backend.common.UnsupportedCurrencyException
 
 @Service
 class AccountService(
@@ -10,6 +11,10 @@ class AccountService(
 
     @Transactional
     fun create(request: CreateAccountRequest): AccountResponse {
+        if (!accountRepository.existsByAccountTypeAndCurrency(AccountType.SYSTEM, request.currency)) {
+            throw UnsupportedCurrencyException(request.currency)
+        }
+
         val account = accountRepository.save(
             Account(
                 ownerName = request.ownerName.trim(),

@@ -32,4 +32,16 @@ class GlobalExceptionHandler {
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Malformed or incomplete request body").apply {
             title = "Invalid request"
         }
+
+    @ExceptionHandler(UnsupportedCurrencyException::class)
+    fun handleUnsupportedCurrency(e: UnsupportedCurrencyException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message ?: "Unsupported currency").apply {
+            title = "Unsupported currency"
+        }
+
+    @ExceptionHandler(CurrencyMismatchException::class)
+    fun handleCurrencyMismatch(e: CurrencyMismatchException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.message ?: "Currency mismatch").apply {
+            title = "Currency mismatch"
+        }
 }
