@@ -34,4 +34,20 @@ class Account(
 
     @Column(name = "updated_at", nullable = false)
     var updatedAt: Instant = Instant.now()
+
+        fun hasSufficientFunds(amount: BigDecimal): Boolean =
+        accountType == AccountType.SYSTEM || balance >= amount
+
+    fun credit(amount: BigDecimal) {
+        require(amount > BigDecimal.ZERO) { "amount must be positive: $amount" }
+        balance += amount
+        updatedAt = Instant.now()
+    }
+
+    fun debit(amount: BigDecimal) {
+        require(amount > BigDecimal.ZERO) { "amount must be positive: $amount" }
+        check(hasSufficientFunds(amount)) { "insufficient funds in account $id" }
+        balance -= amount
+        updatedAt = Instant.now()
+    }
 }
