@@ -1,0 +1,16 @@
+# Project guide for AI assistants
+
+## Architecture
+Controller -> Service -> Repository. Entities are never returned from controllers; use DTOs.
+
+## Commands
+- Run DB: `docker compose up -d`
+- Run app: `cd backend && ./gradlew bootRun`
+- Test: `cd backend && ./gradlew test`
+
+## Conventions
+- Money is BigDecimal, compared with compareTo; never use floating point
+- Expected business failures are sealed result types; programming errors are exceptions
+- Schema changes only via new Flyway migrations; never edit an applied one
+- JPA entities are regular classes, not data classes
+- Main package: com.ledger.ledger_backend
