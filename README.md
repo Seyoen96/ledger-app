@@ -32,6 +32,8 @@ TODO: replace with a single `docker compose up` once the backend and frontend ar
 |---|---|---|
 | POST | `/api/accounts` | Create an account |
 | GET | `/api/accounts/{id}` | Get an account |
+| POST | `/api/accounts/{id}/deposits` | Deposit money into an account |
+| POST | `/api/accounts/{id}/withdrawals` | Withdraw money from an account |
 
 Errors follow RFC 7807 problem details.
 
@@ -50,8 +52,17 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **Database constraints are the last line of defense.** Balances of user accounts cannot go negative, amounts must be positive, and a transfer cannot have the same source and destination.
 - **Entities reference each other by ID** instead of object associations, which avoids lazy-loading pitfalls at the cost of some convenience.
 - **API DTOs are separate from entities** so internal fields such as the version are not exposed.
+- **Deposits and withdrawals are transfers with a per-currency system account.** Every movement of money produces exactly two ledger entries. The system account is the only account allowed to go negative, enforced by a database constraint and a partial unique index.
+- **Expected business failures are values, not exceptions.** An insufficient-funds withdrawal returns a sealed result, is recorded as a FAILED transfer, and is reported as HTTP 422. Programming errors use exceptions.
+- **Ledger invariants can be checked with SQL.** Each transfer's debits equal its credits, and every account balance equals the sum of its ledger entries.
 - TODO: pessimistic vs. optimistic locking, and why I chose one
 - TODO: idempotency keys and duplicate request handling
+
+## How I Used AI Tools
+
+I built this project with AI assistance, mainly Claude. AI helped with planning, Kotlin idioms, first drafts, and debugging; design decisions, review, and verification are mine, and I do not commit anything I cannot explain. Generated code is checked with Hibernate schema validation, unit and integration tests, SQL invariants (debits equal credits, balances equal ledger sums), and manual API checks.
+
+I also caught real issues in AI-assisted work, such as a wrong package name that made Spring silently ignore a controller, and a schema migration that was missing from Git. Details: [docs/ai-workflow.md](docs/ai-workflow.md).
 
 ## Testing
 
