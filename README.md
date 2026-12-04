@@ -1,5 +1,6 @@
 # Ledger App
 ![CI](https://github.com/Seyoen96/ledger-app/actions/workflows/ci.yml/badge.svg)
+
 A transaction-processing backend that moves money between accounts with strong consistency guarantees. The focus is on correctness under concurrency and retries: double-entry ledger records, idempotent requests, and safe concurrent updates.
 
 > Scope: this is a learning and portfolio project. It implements the core of account transfers and ledger bookkeeping. Real-world integrations, regulation, and currency conversion are out of scope.
