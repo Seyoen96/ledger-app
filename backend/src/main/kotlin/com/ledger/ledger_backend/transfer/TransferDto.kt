@@ -22,6 +22,14 @@ data class TransferResponse(
     val createdAt: Instant,
 )
 
+data class TransferRequest(
+    val fromAccountId: Long,
+    val toAccountId: Long,
+    @field:Positive
+    @field:Digits(integer = 15, fraction = 4)
+    val amount: BigDecimal,
+)
+
 fun Transfer.toResponse() = TransferResponse(
     id = requireNotNull(id) { "Transfer must be persisted before mapping" },
     fromAccountId = fromAccountId,

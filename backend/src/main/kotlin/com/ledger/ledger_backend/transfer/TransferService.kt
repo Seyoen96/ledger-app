@@ -9,6 +9,7 @@ import com.ledger.ledger_backend.common.UnsupportedCurrencyException
 import com.ledger.ledger_backend.ledger.EntryDirection
 import com.ledger.ledger_backend.ledger.LedgerEntry
 import com.ledger.ledger_backend.ledger.LedgerEntryRepository
+import com.ledger.ledger_backend.common.InvalidTransferException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.math.BigDecimal
@@ -33,6 +34,19 @@ class TransferService(
         val account = findAccount(accountId)
         val system = systemAccountFor(account.currency)
         return execute(from = account, to = system, amount = amount)
+    }
+
+    @Transactional
+    fun transfer(fromAccountId: Long, toAccountId: Long, amount: BigDecimal): TransferResult {
+        if (fromAccountId == toAccountId) {
+            throw InvalidTransferException("Source and destination accounts must differ")
+        }
+        val from = findAccount(fromAccountId)
+        val to = findAccount(toAccountId)
+        if (from.accountType != AccountType.USER || to.accountType != AccountType.USER) {
+            throw InvalidTransferException("System accounts cannot be used in user transfers")
+        }
+        return execute(from, to, amount)
     }
 
     private fun execute(from: Account, to: Account, amount: BigDecimal): TransferResult {

@@ -5,3 +5,5 @@ class UnsupportedCurrencyException(val currency: String) :
 
 class CurrencyMismatchException(val from: String, val to: String) :
     RuntimeException("Currency mismatch: $from vs $to")
+
+class InvalidTransferException(message: String) : RuntimeException(message)

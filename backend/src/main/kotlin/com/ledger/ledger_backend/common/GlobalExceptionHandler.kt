@@ -7,6 +7,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.orm.ObjectOptimisticLockingFailureException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -43,5 +44,20 @@ class GlobalExceptionHandler {
     fun handleCurrencyMismatch(e: CurrencyMismatchException): ProblemDetail =
         ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, e.message ?: "Currency mismatch").apply {
             title = "Currency mismatch"
+        }
+
+    @ExceptionHandler(InvalidTransferException::class)
+    fun handleInvalidTransfer(e: InvalidTransferException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.message ?: "Invalid transfer").apply {
+            title = "Invalid transfer"
+        }
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException::class)
+    fun handleConcurrentModification(e: ObjectOptimisticLockingFailureException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.CONFLICT,
+            "The account was modified by another request. Please retry.",
+        ).apply {
+            title = "Concurrent modification"
         }
 }
