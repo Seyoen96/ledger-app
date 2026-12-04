@@ -20,7 +20,7 @@ I built this project with AI assistance, mainly Claude in a chat interface. I tr
 
 1. **Run it.** The app starts with Hibernate in `validate` mode, so a mismatch between entities and the Flyway-managed schema fails immediately.
 2. **Unit tests** cover domain logic without a database (for example, credit and debit rules and money comparisons).
-3. **Integration tests** with Testcontainers, and **concurrency and idempotency tests**, check behavior that is easy to get subtly wrong. *(planned, see Testing)*
+3. **Integration tests** with Testcontainers, and **concurrency and idempotency tests**, check behavior that is easy to get subtly wrong.
 4. **Invariants as SQL.** For every transfer, debits equal credits, and every account balance equals the sum of its ledger entries.
 5. **Manual API checks** with curl for both success and failure paths (validation errors, not-found, insufficient funds).
 6. **Review before commit.** I inspect `git status` and preview staged files with `git add -n`, and I keep commits small and focused.

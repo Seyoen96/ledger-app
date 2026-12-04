@@ -1,5 +1,5 @@
 # Ledger App
-
+![CI](https://github.com/Seyoen96/ledger-app/actions/workflows/ci.yml/badge.svg)
 A transaction-processing backend that moves money between accounts with strong consistency guarantees. The focus is on correctness under concurrency and retries: double-entry ledger records, idempotent requests, and safe concurrent updates.
 
 > Scope: this is a learning and portfolio project. It implements the core of account transfers and ledger bookkeeping. Real-world integrations, regulation, and currency conversion are out of scope.
@@ -34,6 +34,8 @@ TODO: replace with a single `docker compose up` once the backend and frontend ar
 | GET | `/api/accounts/{id}` | Get an account |
 | POST | `/api/accounts/{id}/deposits` | Deposit money into an account |
 | POST | `/api/accounts/{id}/withdrawals` | Withdraw money from an account |
+| POST | `/api/transfers` | Transfer money between two user accounts |
+| GET | `/api/accounts/{id}/entries?page=&size=` | Paginated ledger history, newest first |
 
 Errors follow RFC 7807 problem details.
 
@@ -55,6 +57,10 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **Deposits and withdrawals are transfers with a per-currency system account.** Every movement of money produces exactly two ledger entries. The system account is the only account allowed to go negative, enforced by a database constraint and a partial unique index.
 - **Expected business failures are values, not exceptions.** An insufficient-funds withdrawal returns a sealed result, is recorded as a FAILED transfer, and is reported as HTTP 422. Programming errors use exceptions.
 - **Ledger invariants can be checked with SQL.** Each transfer's debits equal its credits, and every account balance equals the sum of its ledger entries.
+- **User transfers only involve user accounts.** System accounts are used only by deposits and withdrawals, which keeps the "money enters or leaves the system" paths explicit.
+- **Failed attempts are recorded.** An insufficient-funds transfer is stored as FAILED with no ledger entries, so balances and the ledger stay consistent while the attempt remains auditable.
+- **Pagination uses a custom response and a capped page size** (at most 100), ordered by creation time with the id as a tie-breaker. The query is backed by a composite index on `(account_id, created_at DESC)`.
+- **Concurrent updates to the same account currently map to HTTP 409** through the version column. The deliberate locking strategy, including lock ordering to avoid deadlocks, is planned.
 - TODO: pessimistic vs. optimistic locking, and why I chose one
 - TODO: idempotency keys and duplicate request handling
 
@@ -66,7 +72,14 @@ I also caught real issues in AI-assisted work, such as a wrong package name that
 
 ## Testing
 
-TODO: integration tests with Testcontainers, concurrency and idempotency tests, CI
+Integration tests run against a real PostgreSQL started by Testcontainers, so check constraints and the Flyway migrations are exercised exactly as in production. They cover transfers, the failed-transfer path, validation rules, ledger consistency (each account's balance equals the sum of its ledger entries), and pagination. Docker must be running.
+
+```bash
+cd backend
+./gradlew test
+```
+
+TODO: concurrency and idempotency tests
 
 ## Roadmap
 

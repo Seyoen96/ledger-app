@@ -14,3 +14,4 @@ Controller -> Service -> Repository. Entities are never returned from controller
 - Schema changes only via new Flyway migrations; never edit an applied one
 - JPA entities are regular classes, not data classes
 - Main package: com.ledger.ledger_backend
+- Docker must be running (Testcontainers)
