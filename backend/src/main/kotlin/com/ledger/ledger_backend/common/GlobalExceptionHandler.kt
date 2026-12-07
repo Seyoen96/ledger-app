@@ -60,4 +60,13 @@ class GlobalExceptionHandler {
         ).apply {
             title = "Concurrent modification"
         }
+
+    @ExceptionHandler(IdempotencyKeyReuseException::class)
+    fun handleIdempotencyKeyReuse(e: IdempotencyKeyReuseException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.UNPROCESSABLE_ENTITY,
+            e.message ?: "Idempotency key reused with different parameters",
+        ).apply {
+            title = "Idempotency key reused"
+        }
 }

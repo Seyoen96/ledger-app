@@ -48,4 +48,5 @@ sealed interface TransferResult {
         val transfer: TransferResponse,
         val shortfall: BigDecimal,
     ) : TransferResult
+    data class Replayed(val transfer: TransferResponse) : TransferResult
 }
