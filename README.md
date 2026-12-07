@@ -40,6 +40,10 @@ TODO: replace with a single `docker compose up` once the backend and frontend ar
 
 Errors follow RFC 7807 problem details.
 
+### Idempotency
+
+Deposits, withdrawals, and transfers accept an optional `Idempotency-Key` header (1 to 64 characters). Repeating a request with the same key and the same parameters returns the original result with `200 OK` and an `Idempotent-Replayed: true` header instead of moving money again. Reusing a key with different parameters returns `422`.
+
 ## Data Model
 
 - `accounts`: balance and currency per account, a version column for concurrency control
@@ -62,6 +66,10 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **Failed attempts are recorded.** An insufficient-funds transfer is stored as FAILED with no ledger entries, so balances and the ledger stay consistent while the attempt remains auditable.
 - **Pagination uses a custom response and a capped page size** (at most 100), ordered by creation time with the id as a tie-breaker. The query is backed by a composite index on `(account_id, created_at DESC)`.
 - **Concurrent updates to the same account currently map to HTTP 409** through the version column. The deliberate locking strategy, including lock ordering to avoid deadlocks, is planned.
+- **Idempotency is enforced by the database.** The key has a UNIQUE constraint, so two simultaneous requests with the same key cannot both succeed. The loser's insert fails and the request is replayed from the winner's committed result. The handling lives outside the transaction because a failed insert aborts it.
+- **A key is bound to its request.** Reusing it with a different source, destination, or amount is rejected with 422 rather than silently returning a mismatched result.
+- **Only completed transfers store the key.** A request rejected for insufficient funds moves no money and can be retried with the same key.
+- **Known limitations:** keys are global (there is no per-client scope until authentication exists) and never expire.
 - TODO: pessimistic vs. optimistic locking, and why I chose one
 - TODO: idempotency keys and duplicate request handling
 
@@ -80,7 +88,9 @@ cd backend
 ./gradlew test
 ```
 
-TODO: concurrency and idempotency tests
+Idempotency is covered by tests for replays, key reuse with different parameters, requests without a key, retries after a failed attempt, and a concurrent test where eight threads send the same request at once and money moves exactly once.
+
+TODO: concurrency tests for competing transfers on the same accounts
 
 ## Roadmap
 
