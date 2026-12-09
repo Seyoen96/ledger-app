@@ -25,16 +25,14 @@ class TransferService(
 
     @Transactional
     fun deposit(accountId: Long, amount: BigDecimal, idempotencyKey: String? = null): TransferResult {
-        val account = findAccount(accountId)
-        val system = systemAccountFor(account.currency)
-        return execute(from = system, to = account, amount = amount, idempotencyKey = idempotencyKey)
+        val (user, system) = lockUserAndSystem(accountId)
+        return execute(from = system, to = user, amount = amount, idempotencyKey = idempotencyKey)
     }
 
     @Transactional
     fun withdraw(accountId: Long, amount: BigDecimal, idempotencyKey: String? = null): TransferResult {
-        val account = findAccount(accountId)
-        val system = systemAccountFor(account.currency)
-        return execute(from = account, to = system, amount = amount, idempotencyKey = idempotencyKey)
+        val (user, system) = lockUserAndSystem(accountId)
+        return execute(from = user, to = system, amount = amount, idempotencyKey = idempotencyKey)
     }
 
     @Transactional
@@ -47,8 +45,9 @@ class TransferService(
         if (fromAccountId == toAccountId) {
             throw InvalidTransferException("Source and destination accounts must differ")
         }
-        val from = findAccount(fromAccountId)
-        val to = findAccount(toAccountId)
+        val locked = lockInOrder(fromAccountId, toAccountId)
+        val from = locked.getValue(fromAccountId)
+        val to = locked.getValue(toAccountId)
         if (from.accountType != AccountType.USER || to.accountType != AccountType.USER) {
             throw InvalidTransferException("System accounts cannot be used in user transfers")
         }
@@ -76,7 +75,7 @@ class TransferService(
         }
 
         if (!from.hasSufficientFunds(amount)) {
-            // 실패한 시도는 키를 저장하지 않는다: 돈이 움직이지 않았으므로 같은 키로 재시도할 수 있다
+            // A failed attempt stores no key: no money moved, so the same key may be retried
             val failed = Transfer(
                 idempotencyKey = null,
                 fromAccountId = fromId,
@@ -92,8 +91,6 @@ class TransferService(
             )
         }
 
-        // Here, the INSERT is executed immediately.
-        // If the same key arrives simultaneously, the UNIQUE constraint will block one of them.
         val transfer = transferRepository.save(
             Transfer(
                 idempotencyKey = idempotencyKey,
@@ -134,10 +131,25 @@ class TransferService(
         return TransferResult.Replayed(existing.toResponse())
     }
 
-    private fun findAccount(id: Long): Account =
-        accountRepository.findById(id).orElseThrow { AccountNotFoundException(id) }
-
-    private fun systemAccountFor(currency: String): Account =
-        accountRepository.findByAccountTypeAndCurrency(AccountType.SYSTEM, currency)
+    /** Locks a user account together with the system account of its currency, in id order. */
+    private fun lockUserAndSystem(accountId: Long): Pair<Account, Account> {
+        val currency = accountRepository.findCurrencyById(accountId)
+            ?: throw AccountNotFoundException(accountId)
+        val systemId = accountRepository.findIdByTypeAndCurrency(AccountType.SYSTEM, currency)
             ?: throw UnsupportedCurrencyException(currency)
+        if (systemId == accountId) {
+            throw InvalidTransferException("Deposits and withdrawals apply to user accounts only")
+        }
+        val locked = lockInOrder(systemId, accountId)
+        return locked.getValue(accountId) to locked.getValue(systemId)
+    }
+
+    /**
+     * The one rule that prevents deadlocks: every transaction takes account locks in
+     * ascending id order, so two transactions can never wait on each other in a cycle.
+     */
+    private fun lockInOrder(vararg ids: Long): Map<Long, Account> =
+        ids.distinct().sorted().associateWith { id ->
+            accountRepository.findByIdForUpdate(id) ?: throw AccountNotFoundException(id)
+        }
 }

@@ -8,6 +8,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.orm.ObjectOptimisticLockingFailureException
+import org.springframework.dao.PessimisticLockingFailureException
 
 @RestControllerAdvice
 class GlobalExceptionHandler {
@@ -68,5 +69,14 @@ class GlobalExceptionHandler {
             e.message ?: "Idempotency key reused with different parameters",
         ).apply {
             title = "Idempotency key reused"
+        }
+
+    @ExceptionHandler(PessimisticLockingFailureException::class)
+    fun handleLockFailure(e: PessimisticLockingFailureException): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "The account is busy. Please retry shortly.",
+        ).apply {
+            title = "Account busy"
         }
 }
