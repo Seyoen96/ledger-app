@@ -15,3 +15,4 @@ Controller -> Service -> Repository. Entities are never returned from controller
 - JPA entities are regular classes, not data classes
 - Main package: com.ledger.ledger_backend
 - Docker must be running (Testcontainers)
+- Account rows are locked with SELECT ... FOR UPDATE in ascending id order; never lock accounts in any other order

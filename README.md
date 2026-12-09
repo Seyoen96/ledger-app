@@ -70,6 +70,11 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **A key is bound to its request.** Reusing it with a different source, destination, or amount is rejected with 422 rather than silently returning a mismatched result.
 - **Only completed transfers store the key.** A request rejected for insufficient funds moves no money and can be retried with the same key.
 - **Known limitations:** keys are global (there is no per-client scope until authentication exists) and never expire.
+- **Accounts are locked pessimistically, always in ascending id order.** Each transfer takes `SELECT ... FOR UPDATE` row locks on the accounts it touches, sorted by id. A fixed global order removes the circular waits that caused deadlocks between opposite-direction transfers. The version column stays as a safety net.
+- **Why not optimistic locking alone:** in a baseline measurement, only one of eight simultaneous requests succeeded in every scenario, and opposite-direction transfers deadlocked in four of five runs. Locking makes concurrent requests wait their turn instead of failing.
+- **Trade-offs:** requests for the same account are serialized, a lock wait is capped at five seconds (reported as 503), and the shared system account remains a contention point.
+- **Reading before locking:** the currency and system account are looked up with scalar queries so a stale entity is never cached before the locking read.
+- **Ledger invariant:** within one currency, all account balances sum to zero, because every transfer debits one account and credits another.
 - TODO: pessimistic vs. optimistic locking, and why I chose one
 - TODO: idempotency keys and duplicate request handling
 
@@ -83,14 +88,9 @@ I also caught real issues in AI-assisted work, such as a wrong package name that
 
 Integration tests run against a real PostgreSQL started by Testcontainers, so check constraints and the Flyway migrations are exercised exactly as in production. They cover transfers, the failed-transfer path, validation rules, ledger consistency (each account's balance equals the sum of its ledger entries), and pagination. Docker must be running.
 
-```bash
-cd backend
-./gradlew test
-```
-
 Idempotency is covered by tests for replays, key reuse with different parameters, requests without a key, retries after a failed attempt, and a concurrent test where eight threads send the same request at once and money moves exactly once.
 
-TODO: concurrency tests for competing transfers on the same accounts
+Concurrency tests release several threads at the same instant and assert that simultaneous transfers all succeed without conflicts or deadlocks, that a race for the last funds never overdraws an account, and that balances always match the ledger and sum to zero per currency.
 
 ## Roadmap
 
