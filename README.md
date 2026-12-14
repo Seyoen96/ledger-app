@@ -40,6 +40,20 @@ TODO: replace with a single `docker compose up` once the backend and frontend ar
 
 Errors follow RFC 7807 problem details.
 
+### API documentation
+
+Swagger UI is served at `http://localhost:8080/swagger-ui/index.html` and the OpenAPI document at `/v3/api-docs`.
+
+### Frontend (development)
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The dev server proxies `/api` to the backend on port 8080.
+
 ### Idempotency
 
 Deposits, withdrawals, and transfers accept an optional `Idempotency-Key` header (1 to 64 characters). Repeating a request with the same key and the same parameters returns the original result with `200 OK` and an `Idempotent-Replayed: true` header instead of moving money again. Reusing a key with different parameters returns `422`.
@@ -72,9 +86,10 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **Known limitations:** keys are global (there is no per-client scope until authentication exists) and never expire.
 - **Accounts are locked pessimistically, always in ascending id order.** Each transfer takes `SELECT ... FOR UPDATE` row locks on the accounts it touches, sorted by id. A fixed global order removes the circular waits that caused deadlocks between opposite-direction transfers. The version column stays as a safety net.
 - **Why not optimistic locking alone:** in a baseline measurement, only one of eight simultaneous requests succeeded in every scenario, and opposite-direction transfers deadlocked in four of five runs. Locking makes concurrent requests wait their turn instead of failing.
-- **Trade-offs:** requests for the same account are serialized, a lock wait is capped at five seconds (reported as 503), and the shared system account remains a contention point.
 - **Reading before locking:** the currency and system account are looked up with scalar queries so a stale entity is never cached before the locking read.
 - **Ledger invariant:** within one currency, all account balances sum to zero, because every transfer debits one account and credits another.
+- **The system account is sharded.** Each currency has eight system accounts. A deposit or withdrawal uses the one selected by the user account id modulo the shard count, so unrelated users lock different rows instead of queueing on a single one. The per-currency balance sum is still zero, and system balances are summed across shards.
+- **Trade-offs of sharding:** the shard count is fixed by a migration, an uneven id distribution can still produce collisions, and reporting has to sum the shards. The alternative I considered was not storing a system balance at all and deriving it from the ledger.
 - TODO: pessimistic vs. optimistic locking, and why I chose one
 - TODO: idempotency keys and duplicate request handling
 

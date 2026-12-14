@@ -16,3 +16,5 @@ Controller -> Service -> Repository. Entities are never returned from controller
 - Main package: com.ledger.ledger_backend
 - Docker must be running (Testcontainers)
 - Account rows are locked with SELECT ... FOR UPDATE in ascending id order; never lock accounts in any other order
+- Deposits and withdrawals use one of several system accounts per currency, chosen by user account id modulo the number of shards
+- Frontend: `cd frontend && npm run dev` (proxies /api to port 8080). API docs: /swagger-ui/index.html
