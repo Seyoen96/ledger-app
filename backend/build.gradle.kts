@@ -39,6 +39,7 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0")
 }
 
 kotlin {
