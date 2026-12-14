@@ -9,8 +9,6 @@ import java.math.BigDecimal
 
 interface AccountRepository : JpaRepository<Account, Long> {
 
-    fun findByAccountTypeAndCurrency(accountType: AccountType, currency: String): Account?
-
     fun existsByAccountTypeAndCurrency(accountType: AccountType, currency: String): Boolean
 
     /** Row lock: other transactions wanting this account wait until we commit or roll back. */
@@ -23,11 +21,13 @@ interface AccountRepository : JpaRepository<Account, Long> {
     @Query("select a.currency from Account a where a.id = :id")
     fun findCurrencyById(@Param("id") id: Long): String?
 
-    @Query("select a.id from Account a where a.accountType = :type and a.currency = :currency")
-    fun findIdByTypeAndCurrency(
+    @Query(
+        "select a.id from Account a where a.accountType = :type and a.currency = :currency order by a.id"
+    )
+    fun findIdsByTypeAndCurrency(
         @Param("type") type: AccountType,
         @Param("currency") currency: String,
-    ): Long?
+    ): List<Long>
 
     @Query("select sum(a.balance) from Account a where a.currency = :currency")
     fun sumBalanceByCurrency(@Param("currency") currency: String): BigDecimal?

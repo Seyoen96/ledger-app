@@ -119,9 +119,7 @@ class LedgerIntegrationTest @Autowired constructor(
     @Test
     fun `system accounts cannot take part in user transfers`() {
         val a = newAccount()
-        val system = requireNotNull(
-            accountRepository.findByAccountTypeAndCurrency(AccountType.SYSTEM, "NOK")?.id
-        )
+        val system = accountRepository.findIdsByTypeAndCurrency(AccountType.SYSTEM, "NOK").first()
         assertThrows<InvalidTransferException> {
             transferService.transfer(a, system, BigDecimal("1.00"))
         }

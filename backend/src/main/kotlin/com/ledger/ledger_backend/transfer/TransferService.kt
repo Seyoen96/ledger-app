@@ -131,15 +131,22 @@ class TransferService(
         return TransferResult.Replayed(existing.toResponse())
     }
 
-    /** Locks a user account together with the system account of its currency, in id order. */
+    /**
+     * Locks a user account together with one of the system accounts of its currency, in id order.
+     * The system account is chosen deterministically from the user account id, so the load of all
+     * deposits and withdrawals is spread over several rows instead of piling onto a single one.
+     */
     private fun lockUserAndSystem(accountId: Long): Pair<Account, Account> {
         val currency = accountRepository.findCurrencyById(accountId)
             ?: throw AccountNotFoundException(accountId)
-        val systemId = accountRepository.findIdByTypeAndCurrency(AccountType.SYSTEM, currency)
-            ?: throw UnsupportedCurrencyException(currency)
-        if (systemId == accountId) {
+        val systemIds = accountRepository.findIdsByTypeAndCurrency(AccountType.SYSTEM, currency)
+        if (systemIds.isEmpty()) {
+            throw UnsupportedCurrencyException(currency)
+        }
+        if (accountId in systemIds) {
             throw InvalidTransferException("Deposits and withdrawals apply to user accounts only")
         }
+        val systemId = systemIds[(accountId % systemIds.size).toInt()]
         val locked = lockInOrder(systemId, accountId)
         return locked.getValue(accountId) to locked.getValue(systemId)
     }
