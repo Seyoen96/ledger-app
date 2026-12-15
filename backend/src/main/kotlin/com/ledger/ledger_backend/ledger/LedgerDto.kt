@@ -2,12 +2,15 @@ package com.ledger.ledger_backend.ledger
 
 import java.math.BigDecimal
 import java.time.Instant
+import com.fasterxml.jackson.annotation.JsonFormat
 
 data class LedgerEntryResponse(
     val id: Long,
     val transferId: Long,
     val direction: EntryDirection,
+    @get:JsonFormat(shape = JsonFormat.Shape.STRING)
     val amount: BigDecimal,
+    @get:JsonFormat(shape = JsonFormat.Shape.STRING)
     val balanceAfter: BigDecimal,
     val createdAt: Instant,
 )

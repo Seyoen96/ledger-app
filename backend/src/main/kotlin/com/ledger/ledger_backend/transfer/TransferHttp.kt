@@ -18,7 +18,7 @@ fun TransferResult.toHttpResponse(): ResponseEntity<Any> = when (this) {
             "Insufficient funds",
         ).apply {
             title = "Insufficient funds"
-            setProperty("shortfall", shortfall)
+            setProperty("shortfall", shortfall.toPlainString())
             setProperty("transferId", transfer.id)
         }
         ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(problem)

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.Instant
+import com.fasterxml.jackson.annotation.JsonFormat
 
 data class CreateAccountRequest(
     @field:NotBlank
@@ -19,6 +20,7 @@ data class AccountResponse(
     val id: Long,
     val ownerName: String,
     val currency: String,
+    @get:JsonFormat(shape = JsonFormat.Shape.STRING)
     val balance: BigDecimal,
     val createdAt: Instant,
 )

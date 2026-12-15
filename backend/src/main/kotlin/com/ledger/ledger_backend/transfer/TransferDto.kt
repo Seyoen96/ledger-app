@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Digits
 import jakarta.validation.constraints.Positive
 import java.math.BigDecimal
 import java.time.Instant
+import com.fasterxml.jackson.annotation.JsonFormat
 
 data class AmountRequest(
     @field:Positive
@@ -15,6 +16,7 @@ data class TransferResponse(
     val id: Long,
     val fromAccountId: Long,
     val toAccountId: Long,
+    @get:JsonFormat(shape = JsonFormat.Shape.STRING)
     val amount: BigDecimal,
     val currency: String,
     val status: TransferStatus,
