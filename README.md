@@ -46,11 +46,10 @@ Swagger UI is served at `http://localhost:8080/swagger-ui/index.html` and the Op
 
 ### Frontend (development)
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+- **Account Creation**: Create a new bank account
+- **Account Inquiry**: View account details and balance
+- **Deposit & Withdrawal**: Process deposits and withdrawals
+- **Transaction History**: View past transaction records
 
 The dev server proxies `/api` to the backend on port 8080.
 
@@ -90,8 +89,9 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **Ledger invariant:** within one currency, all account balances sum to zero, because every transfer debits one account and credits another.
 - **The system account is sharded.** Each currency has eight system accounts. A deposit or withdrawal uses the one selected by the user account id modulo the shard count, so unrelated users lock different rows instead of queueing on a single one. The per-currency balance sum is still zero, and system balances are summed across shards.
 - **Trade-offs of sharding:** the shard count is fixed by a migration, an uneven id distribution can still produce collisions, and reporting has to sum the shards. The alternative I considered was not storing a system balance at all and deriving it from the ledger.
-- TODO: pessimistic vs. optimistic locking, and why I chose one
-- TODO: idempotency keys and duplicate request handling
+- **Money is transported as strings.** The API returns and accepts amounts as JSON strings, and the frontend never converts them to floating-point numbers. JavaScript parses JSON numbers as doubles, which cannot represent most decimal fractions exactly.
+- **The UI sends an idempotency key with every deposit and withdrawal.** The key is reused when the same input is retried and replaced as soon as the input changes, so retrying after a network failure cannot move money twice.
+- **Server data is fetched with TanStack Query.** After a deposit or withdrawal the account and history queries are invalidated, so the screen always shows server state instead of a locally computed balance.
 
 ## How I Used AI Tools
 

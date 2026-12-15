@@ -18,3 +18,5 @@ Controller -> Service -> Repository. Entities are never returned from controller
 - Account rows are locked with SELECT ... FOR UPDATE in ascending id order; never lock accounts in any other order
 - Deposits and withdrawals use one of several system accounts per currency, chosen by user account id modulo the number of shards
 - Frontend: `cd frontend && npm run dev` (proxies /api to port 8080). API docs: /swagger-ui/index.html
+- Money is a string in the frontend and in API responses; never convert it to a JavaScript number
+- Frontend checks: `cd frontend && npm run build`
