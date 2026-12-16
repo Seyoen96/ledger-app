@@ -10,8 +10,8 @@ A transaction-processing backend that moves money between accounts with strong c
 - Kotlin, Spring Boot, Spring Data JPA
 - PostgreSQL with Flyway migrations
 - Docker Compose for local infrastructure
-- React + TypeScript (frontend, planned)
-- GitHub Actions for CI (planned)
+- React + TypeScript (frontend)
+- GitHub Actions for CI
 
 ## Getting Started
 
@@ -99,6 +99,21 @@ I built this project with AI assistance, mainly Claude. AI helped with planning,
 
 I also caught real issues in AI-assisted work, such as a wrong package name that made Spring silently ignore a controller, and a schema migration that was missing from Git. Details: [docs/ai-workflow.md](docs/ai-workflow.md).
 
+## Screens
+
+![Account screen](docs/images/account.png)
+
+- Create an account in NOK, EUR, USD, or KRW and open it by id
+- Deposit, withdraw, and transfer to another account; every request carries an idempotency key
+- Browse the ledger history with pagination
+
+## Known Limitations
+
+- There is no authentication yet, so every account is reachable by id
+- Idempotency keys are global and never expire, and system account shards are fixed by a migration
+- There is no account listing endpoint, so the UI opens accounts by id
+- The project is built for local use and is not deployed
+
 ## Testing
 
 Integration tests run against a real PostgreSQL started by Testcontainers, so check constraints and the Flyway migrations are exercised exactly as in production. They cover transfers, the failed-transfer path, validation rules, ledger consistency (each account's balance equals the sum of its ledger entries), and pagination. Docker must be running.
@@ -106,6 +121,8 @@ Integration tests run against a real PostgreSQL started by Testcontainers, so ch
 Idempotency is covered by tests for replays, key reuse with different parameters, requests without a key, retries after a failed attempt, and a concurrent test where eight threads send the same request at once and money moves exactly once.
 
 Concurrency tests release several threads at the same instant and assert that simultaneous transfers all succeed without conflicts or deadlocks, that a race for the last funds never overdraws an account, and that balances always match the ledger and sum to zero per currency.
+
+Frontend: unit tests cover the money helpers, including values a floating-point number cannot represent (`npm test` in `frontend`). CI lints, tests, and builds both the backend and the frontend on every push.
 
 ## Roadmap
 

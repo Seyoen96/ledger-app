@@ -1,6 +1,6 @@
 ## How I Used AI Tools
 
-I built this project with AI assistance, mainly Claude in a chat interface. I treat it as a pair-programming partner whose suggestions are hypotheses to test, not code I trust by default. This section describes where it helped and how I verified the results.
+I built this project with AI assistance, mainly Claude in a chat interface. I treat it as a pair-programming partner whose suggestions are hypotheses to test, not code I trust by default. This section describes where it helped and how I verified the results. 
 
 ### Where AI helped
 
@@ -9,6 +9,8 @@ I built this project with AI assistance, mainly Claude in a chat interface. I tr
 - **First drafts:** entities, DTOs, services, controllers, SQL migrations, and test skeletons
 - **Debugging:** interpreting stack traces, Flyway warnings, and Git errors
 - **Documentation:** structuring the devlog and this README
+- **Dependency versions checked against release notes.** A suggested springdoc version had to match Spring Boot 4.2, so I checked the release notes before adding it.
+- **Wrote the transfer form myself and then reviewed it.** I implemented it from a written specification first and compared it with a suggested version afterwards.
 
 ### What I decided and reviewed myself
 

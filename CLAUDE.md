@@ -20,3 +20,4 @@ Controller -> Service -> Repository. Entities are never returned from controller
 - Frontend: `cd frontend && npm run dev` (proxies /api to port 8080). API docs: /swagger-ui/index.html
 - Money is a string in the frontend and in API responses; never convert it to a JavaScript number
 - Frontend checks: `cd frontend && npm run build`
+- Frontend checks before committing: `cd frontend && npm run lint && npm test && npm run build`
