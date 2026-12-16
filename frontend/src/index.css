@@ -27,3 +27,11 @@ td {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+[role='alert'] {
+  color: #b00020;
+}
+
+[role='status'] {
+  color: #1b5e20;
+}

@@ -14,6 +14,8 @@ export function HistoryPanel({ accountId }: { accountId: number }) {
     placeholderData: keepPreviousData,
   })
 
+  const account = useQuery({ queryKey: ['account', accountId], queryFn: () => api.getAccount(accountId) })
+
   if (isPending) return <p>Loading history…</p>
   if (isError) return <p role="alert">{errorMessage(error)}</p>
 
@@ -38,8 +40,8 @@ export function HistoryPanel({ accountId }: { accountId: number }) {
               <tr key={entry.id}>
                 <td>{new Date(entry.createdAt).toLocaleString()}</td>
                 <td>{entry.direction === 'CREDIT' ? 'In' : 'Out'}</td>
-                <td className="amount">{formatMoney(entry.amount)}</td>
-                <td className="amount">{formatMoney(entry.balanceAfter)}</td>
+                <td className="amount">{formatMoney(entry.amount)} {account.data?.currency}</td>
+                <td className="amount">{formatMoney(entry.balanceAfter)} {account.data?.currency}</td>
                 <td>#{entry.transferId}</td>
               </tr>
             ))}
