@@ -78,4 +78,11 @@ export const api = {
 
   withdraw: (id: number, amount: string, idempotencyKey: string) =>
     moveFunds(`/api/accounts/${id}/withdrawals`, amount, idempotencyKey),
+
+  transfer: (fromAccountId: number, toAccountId: number, amount: string, idempotencyKey: string) =>
+    request<Transfer>('/api/transfers', {
+      method: 'POST',
+      headers: { ...jsonHeaders, 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify({ fromAccountId, toAccountId, amount }),
+    }),
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api, errorMessage } from '../api/client'
 import { formatMoney } from '../lib/money'
 import { FundsForm } from './FundsForm'
+import { TransferForm } from './TransferForm'
 
 export function AccountDetails({ accountId }: { accountId: number }) {
   const { data, isPending, isError, error } = useQuery({
@@ -24,6 +25,7 @@ export function AccountDetails({ accountId }: { accountId: number }) {
         </dd>
       </dl>
       <FundsForm accountId={data.id} />
+      <TransferForm accountId={data.id} currency={data.currency} />
     </section>
   )
 }
