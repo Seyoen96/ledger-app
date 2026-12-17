@@ -54,3 +54,7 @@ tasks.withType<Test> {
 		showStandardStreams = true
 	}
 }
+
+tasks.bootJar {
+    archiveFileName.set("app.jar")
+}
