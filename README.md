@@ -13,21 +13,47 @@ A transaction-processing backend that moves money between accounts with strong c
 - React + TypeScript (frontend)
 - GitHub Actions for CI
 
+## Highlights
+
+- **Double-entry ledger.** Every deposit, withdrawal, and transfer writes a balanced debit and credit in one transaction. Balances can be checked against the ledger with plain SQL, and the balances of a currency always sum to zero.
+- **Safe under concurrency.** Accounts are locked in a fixed order, so simultaneous and opposite-direction transfers neither lose updates nor deadlock. In a baseline measurement with optimistic locking alone, only one of eight simultaneous requests succeeded and opposite transfers deadlocked; with ordered locks, (all eight succeed with no deadlocks: replace with your measured result).
+- **Safe to retry.** Requests accept an `Idempotency-Key`. Duplicates, even simultaneous ones, move money exactly once, enforced by a database unique constraint.
+- **Tested against real PostgreSQL** with Testcontainers, including multi-threaded concurrency tests. CI builds, lints, and tests the backend and the frontend on every push.
+- **Money never touches floating point** in the UI: amounts travel as strings.
+
+## Screens
+
+![Account screen](docs/images/account.png)
+
+- Create an account in NOK, EUR, USD, or KRW and open it by id
+- Deposit, withdraw, and transfer to another account; every request carries an idempotency key
+- Browse the ledger history with pagination
+
 ## Getting Started
 
-Requirements: JDK 25, Docker
+Requirements: JDK 25, Docker, Node.js (LTS)
 
 ```bash
+# 1. Start PostgreSQL
 docker compose up -d
+
+# 2. Start the backend (http://localhost:8080)
 cd backend
 ./gradlew bootRun
+
+# 3. Start the frontend (http://localhost:5173) in another terminal
+cd frontend
+npm install
+npm run dev
 ```
 
-The API is available at `http://localhost:8080`. Health check: `/actuator/health`.
+To run the backend in a container instead:
 
-TODO: replace with a single `docker compose up` once the backend and frontend are containerized.
+```bash
+docker compose --profile app up --build -d
+```
 
-## API (so far)
+## API
 
 | Method | Path | Description |
 |---|---|---|
@@ -44,18 +70,12 @@ Errors follow RFC 7807 problem details.
 
 Swagger UI is served at `http://localhost:8080/swagger-ui/index.html` and the OpenAPI document at `/v3/api-docs`.
 
-### Frontend (development)
-
-- **Account Creation**: Create a new bank account
-- **Account Inquiry**: View account details and balance
-- **Deposit & Withdrawal**: Process deposits and withdrawals
-- **Transaction History**: View past transaction records
-
-The dev server proxies `/api` to the backend on port 8080.
 
 ### Idempotency
 
 Deposits, withdrawals, and transfers accept an optional `Idempotency-Key` header (1 to 64 characters). Repeating a request with the same key and the same parameters returns the original result with `200 OK` and an `Idempotent-Replayed: true` header instead of moving money again. Reusing a key with different parameters returns `422`.
+
+Swagger UI: http://localhost:8080/swagger-ui/index.html
 
 ## Data Model
 
@@ -93,27 +113,6 @@ Deposits and withdrawals are modeled as transfers to and from a system account, 
 - **The UI sends an idempotency key with every deposit and withdrawal.** The key is reused when the same input is retried and replaced as soon as the input changes, so retrying after a network failure cannot move money twice.
 - **Server data is fetched with TanStack Query.** After a deposit or withdrawal the account and history queries are invalidated, so the screen always shows server state instead of a locally computed balance.
 
-## How I Used AI Tools
-
-I built this project with AI assistance, mainly Claude. AI helped with planning, Kotlin idioms, first drafts, and debugging; design decisions, review, and verification are mine, and I do not commit anything I cannot explain. Generated code is checked with Hibernate schema validation, unit and integration tests, SQL invariants (debits equal credits, balances equal ledger sums), and manual API checks.
-
-I also caught real issues in AI-assisted work, such as a wrong package name that made Spring silently ignore a controller, and a schema migration that was missing from Git. Details: [docs/ai-workflow.md](docs/ai-workflow.md).
-
-## Screens
-
-![Account screen](docs/images/account.png)
-
-- Create an account in NOK, EUR, USD, or KRW and open it by id
-- Deposit, withdraw, and transfer to another account; every request carries an idempotency key
-- Browse the ledger history with pagination
-
-## Known Limitations
-
-- There is no authentication yet, so every account is reachable by id
-- Idempotency keys are global and never expire, and system account shards are fixed by a migration
-- There is no account listing endpoint, so the UI opens accounts by id
-- The project is built for local use and is not deployed
-
 ## Testing
 
 Integration tests run against a real PostgreSQL started by Testcontainers, so check constraints and the Flyway migrations are exercised exactly as in production. They cover transfers, the failed-transfer path, validation rules, ledger consistency (each account's balance equals the sum of its ledger entries), and pagination. Docker must be running.
@@ -123,6 +122,19 @@ Idempotency is covered by tests for replays, key reuse with different parameters
 Concurrency tests release several threads at the same instant and assert that simultaneous transfers all succeed without conflicts or deadlocks, that a race for the last funds never overdraws an account, and that balances always match the ledger and sum to zero per currency.
 
 Frontend: unit tests cover the money helpers, including values a floating-point number cannot represent (`npm test` in `frontend`). CI lints, tests, and builds both the backend and the frontend on every push.
+
+## How I Used AI Tools
+
+I built this project with AI assistance, mainly Claude. AI helped with planning, Kotlin idioms, first drafts, and debugging; design decisions, review, and verification are mine, and I do not commit anything I cannot explain. Generated code is checked with Hibernate schema validation, unit and integration tests, SQL invariants (debits equal credits, balances equal ledger sums), and manual API checks.
+
+I also caught real issues in AI-assisted work, such as a wrong package name that made Spring silently ignore a controller, and a schema migration that was missing from Git. Details: [docs/ai-workflow.md](docs/ai-workflow.md).
+
+## Known Limitations
+
+- There is no authentication yet, so every account is reachable by id
+- Idempotency keys are global and never expire, and system account shards are fixed by a migration
+- There is no account listing endpoint, so the UI opens accounts by id
+- The project is built for local use and is not deployed
 
 ## Roadmap
 
